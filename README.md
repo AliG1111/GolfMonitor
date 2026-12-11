@@ -2,7 +2,7 @@
 
 Film a swing in slow motion on your iPhone. The app finds your body in every frame, picks out **address, top, impact and finish**, measures your tempo and key positions, and gives you **one thing to work on first, with a drill**. It can also **trace the ball**: from behind (down the line) it shows the start direction and the curve (draw, fade, push, pull…), and from face-on it estimates launch angle and a rough ball speed.
 
-You need: a Windows PC, an iPhone on iOS 17 or later (an iPhone 12 Pro or newer is best for 240 fps and 3D pose), a USB cable, a free GitHub account, and a tripod or phone clamp.
+You need: a Windows PC, an iPhone on iOS 17 or later (an iPhone 12 Pro or newer is best for 240 fps and 3D pose), a USB cable, a free GitHub account, and a short tripod that sits on the ground.
 
 ## What it measures
 
@@ -43,9 +43,10 @@ Same steps as Phone LiDAR. If Sideloadly already works on your PC, just do steps
 
 ## Step 3: film and analyse
 
-1. Put the phone on a tripod at hip height, about 3 m (10 ft) away, in portrait.
+1. Put the phone in portrait on a **short tripod on the ground**, about 3.5–4 m (12 ft) away. Use the camera screen's level readout: keep **Level** green (no side tilt) and tilt the phone **up** just enough (about 5–20°) that your head and the club at the top stay below the top guide line, with your feet and the ball on the bottom line.
    - **Face-on:** square to your chest, ball in the middle of the frame.
-   - **Down the line:** behind your hands, pointing at the target, with sky above you for the ball.
+   - **Down the line:** behind your hands, pointing at the target. From the ground the ball flies against the sky, which helps the tracer.
+   - The app saves the tilt with each swing and levels the pose before measuring. The upward view makes your torso look more bent, so the posture range is wider than the usual 25–45°.
 2. Tap **Film a swing**, press record, hit one shot, and press stop when the ball lands or after the finish.
 3. Tap **Analyse swing**. Use **Address / Top / Impact / Finish** to jump between positions, and **¼ speed** or the frame buttons to study it.
 4. For the ball: open **Ball flight**, tap **Tap the ball**, mark your target (down the line), then **Trace automatically**, or **Trace by hand** if the automatic trace misses.

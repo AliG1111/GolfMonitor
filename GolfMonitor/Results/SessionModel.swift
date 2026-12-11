@@ -111,17 +111,22 @@ final class SessionModel {
         errorText = nil
         let factor = factor
         let forced = record.viewOverride
+        let roll = record.cameraRoll
         job = Task {
             let result: Result<(frames: [PoseFrame], report: SwingReport, p3: Pose3DSummary?), Error> = await Task.detached {
                 do {
                     let frames = try await VideoAnalyzer.poses(url: url, slowMotionFactor: factor) { p in
                         Task { @MainActor [weak self] in self?.progress = p }
                     }
-                    guard let first = SwingAnalyzer.analyze(frames, view: forced) else { throw AnalysisError.noSwing }
+                    let size = try await VideoInfo.load(AVURLAsset(url: url)).uprightSize
+                    let imgSize = Pt(x: Double(size.width), y: Double(size.height))
+                    guard let first = SwingAnalyzer.analyze(frames, view: forced, cameraRoll: roll, imageSize: imgSize)
+                    else { throw AnalysisError.noSwing }
                     let p = first.phases
                     let p3 = await VideoAnalyzer.pose3D(url: url, address: frames[p.address].time * factor,
                                                         top: frames[p.top].time * factor, hand: first.handedness)
-                    let report = SwingAnalyzer.analyze(frames, pose3D: p3, view: forced) ?? first
+                    let report = SwingAnalyzer.analyze(frames, pose3D: p3, view: forced, cameraRoll: roll,
+                                                       imageSize: imgSize) ?? first
                     return .success((frames: frames, report: report, p3: p3))
                 } catch {
                     return .failure(error)
@@ -145,7 +150,9 @@ final class SessionModel {
     func setView(_ v: CameraView) {
         record.viewOverride = v
         guard let frames = record.frames else { save(); return }
-        if let r = SwingAnalyzer.analyze(frames, pose3D: record.pose3D, view: v) { record.report = r }
+        let size = Pt(x: Double(videoSize.width), y: Double(videoSize.height))
+        if let r = SwingAnalyzer.analyze(frames, pose3D: record.pose3D, view: v, cameraRoll: record.cameraRoll,
+                                         imageSize: size) { record.report = r }
         save()
     }
 

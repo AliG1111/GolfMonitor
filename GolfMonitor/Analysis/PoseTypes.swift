@@ -47,6 +47,18 @@ struct PoseFrame: Codable, Equatable {
         guard let l = self[.leftHip], let r = self[.rightHip] else { return nil }
         return Pt.mid(l, r)
     }
+    /// Rotates every joint by `degrees` about `center` (image coordinates, y down; + turns a point that is
+    /// straight below `center` toward image left). Used to undo a camera that was not level side to side.
+    func rotated(by degrees: Double, around center: Pt) -> PoseFrame {
+        let a = degrees * .pi / 180, c = cos(a), s = sin(a)
+        var out = self
+        out.joints = joints.mapValues { p in
+            let d = p - center
+            return Pt(x: center.x + d.x * c - d.y * s, y: center.y + d.x * s + d.y * c)
+        }
+        return out
+    }
+
     /// The frame has the joints the phase detector needs.
     var isUsable: Bool { hands != nil && shoulders != nil && hips != nil }
 }
@@ -59,6 +71,15 @@ enum CameraView: String, Codable, CaseIterable {
 enum Handedness: String, Codable {
     case right, left
     var title: String { self == .right ? "Right-handed" : "Left-handed" }
+}
+
+enum CameraLevel {
+    /// Side tilt of a portrait phone from its gravity vector (device axes, x right, y up): 0 when level,
+    /// + when true "down" leans toward image right. Rotating poses by this angle makes true vertical vertical.
+    static func roll(gravityX gx: Double, gravityY gy: Double) -> Double { atan2(gx, -gy) * 180 / .pi }
+
+    /// How far the back camera points up from horizontal, degrees (+ = up), from the gravity vector.
+    static func pitchUp(gravityZ gz: Double) -> Double { asin(max(-1, min(1, -gz))) * 180 / .pi }
 }
 
 enum Numeric {

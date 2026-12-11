@@ -9,6 +9,9 @@ struct SessionRecord: Codable, Identifiable, Equatable {
     /// Video seconds per real second: 1 for real time, 8 for a 240 fps clip played back at 30 fps.
     var slowMotionFactor: Double
     var title: String?
+    /// Camera side tilt (degrees, `CameraLevel.roll`) and upward tilt when filmed in the app; nil for imports.
+    var cameraRoll: Double?
+    var cameraPitchUp: Double?
 
     // Swing analysis
     var frames: [PoseFrame]?
@@ -52,7 +55,8 @@ enum SessionStore {
     static func videoURL(_ r: SessionRecord) throws -> URL { try folder(r.id).appendingPathComponent(r.videoFileName) }
 
     /// Creates a session folder and moves (or copies) the video into it.
-    static func create(video: URL, move: Bool, slowMotionFactor: Double) throws -> SessionRecord {
+    static func create(video: URL, move: Bool, slowMotionFactor: Double,
+                       cameraRoll: Double? = nil, cameraPitchUp: Double? = nil) throws -> SessionRecord {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd_HHmmss"
@@ -73,7 +77,9 @@ enum SessionStore {
         } else {
             try FileManager.default.copyItem(at: video, to: dst)
         }
-        let record = SessionRecord(id: id, date: now, videoFileName: name, slowMotionFactor: slowMotionFactor)
+        var record = SessionRecord(id: id, date: now, videoFileName: name, slowMotionFactor: slowMotionFactor)
+        record.cameraRoll = cameraRoll
+        record.cameraPitchUp = cameraPitchUp
         try save(record)
         return record
     }

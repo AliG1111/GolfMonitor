@@ -12,6 +12,10 @@ struct CaptureView: View {
     @State private var errorText: String?
     @State private var saving = false
     @State private var showGuide = true
+    @State private var level = LevelMeter()
+    /// Tilt captured when recording started.
+    @State private var recordedRoll: Double?
+    @State private var recordedPitch: Double?
 
     var body: some View {
         ZStack {
@@ -41,7 +45,8 @@ struct CaptureView: View {
                             .font(.title3.monospacedDigit()).foregroundStyle(.white)
                     }
                 } else {
-                    Text("Tripod at hip height. Face-on: square to your chest. Down the line: behind your hands, aimed at the target.")
+                    levelReadout
+                    Text("Phone on a short tripod on the ground, 3.5–4 m (12 ft) away. Tilt it up just enough to fit your head and the club at the top. Face-on: square to your chest. Down the line: behind your hands, aimed at the target.")
                         .font(.footnote).foregroundStyle(.white).multilineTextAlignment(.center)
                         .padding(10).background(.black.opacity(0.55), in: .rect(cornerRadius: 10)).padding(.horizontal)
                 }
@@ -50,24 +55,48 @@ struct CaptureView: View {
             if saving { ProgressView("Saving…").padding().background(.regularMaterial, in: .rect(cornerRadius: 12)) }
         }
         .task { await setUp() }
-        .onDisappear { camera.stop() }
+        .onAppear { level.start() }
+        .onDisappear { camera.stop(); level.stop() }
         .persistentSystemOverlays(.hidden)
         .statusBarHidden()
     }
 
+    /// Ground-level framing: feet and ball low in the frame, head and hands at the top well inside it.
     private var guide: some View {
         GeometryReader { g in
+            let w = g.size.width, h = g.size.height
             Path { p in
-                p.move(to: CGPoint(x: g.size.width / 2, y: g.size.height * 0.12))
-                p.addLine(to: CGPoint(x: g.size.width / 2, y: g.size.height * 0.88))
-                p.move(to: CGPoint(x: g.size.width * 0.1, y: g.size.height * 0.80))
-                p.addLine(to: CGPoint(x: g.size.width * 0.9, y: g.size.height * 0.80))
+                p.move(to: CGPoint(x: w / 2, y: h * 0.10))
+                p.addLine(to: CGPoint(x: w / 2, y: h * 0.90))
+                p.move(to: CGPoint(x: w * 0.1, y: h * 0.86))
+                p.addLine(to: CGPoint(x: w * 0.9, y: h * 0.86))
+                p.move(to: CGPoint(x: w * 0.25, y: h * 0.18))
+                p.addLine(to: CGPoint(x: w * 0.75, y: h * 0.18))
             }
             .stroke(.white.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 6]))
-            Text("Feet and ball near this line").font(.caption2).foregroundStyle(.white.opacity(0.8))
-                .position(x: g.size.width / 2, y: g.size.height * 0.80 + 12)
+            Text("Feet and ball on this line").font(.caption2).foregroundStyle(.white.opacity(0.85))
+                .position(x: w / 2, y: h * 0.86 + 12)
+            Text("Head below this line").font(.caption2).foregroundStyle(.white.opacity(0.85))
+                .position(x: w / 2, y: h * 0.18 - 12)
         }
         .allowsHitTesting(false)
+    }
+
+    /// Side tilt should be near 0; the camera should point up a little (about 5–20°) from the ground.
+    @ViewBuilder private var levelReadout: some View {
+        if level.available {
+            let sideOK = abs(level.roll) <= 2
+            let upOK = (0...25).contains(level.pitchUp)
+            HStack(spacing: 14) {
+                Label(sideOK ? "Level" : String(format: "Tilted %.0f° %@", abs(level.roll), level.roll > 0 ? "right" : "left"),
+                      systemImage: sideOK ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(sideOK ? .green : .orange)
+                Label(String(format: "Up %.0f°", level.pitchUp), systemImage: upOK ? "checkmark.circle.fill" : "arrow.up.circle")
+                    .foregroundStyle(upOK ? .green : .orange)
+            }
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .padding(8).background(.black.opacity(0.6), in: Capsule())
+        }
     }
 
     private var recordButton: some View {
@@ -105,6 +134,8 @@ struct CaptureView: View {
         errorText = nil
         recording = true
         started = Date()
+        recordedRoll = level.available ? level.roll : nil
+        recordedPitch = level.available ? level.pitchUp : nil
         UIApplication.shared.isIdleTimerDisabled = true
         camera.startRecording { result in
             recording = false
@@ -122,7 +153,8 @@ struct CaptureView: View {
     private func save(_ url: URL) {
         saving = true
         do {
-            let r = try SessionStore.create(video: url, move: true, slowMotionFactor: 1)
+            let r = try SessionStore.create(video: url, move: true, slowMotionFactor: 1,
+                                            cameraRoll: recordedRoll, cameraPitchUp: recordedPitch)
             camera.stop()
             onFinish(r.id)
             dismiss()

@@ -74,8 +74,16 @@ enum SwingAnalyzer {
         }
     }
 
-    static func analyze(_ frames: [PoseFrame], pose3D: Pose3DSummary? = nil,
-                        view forcedView: CameraView? = nil) -> SwingReport? {
+    /// - Parameters:
+    ///   - cameraRoll: the camera's side tilt in degrees (`CameraLevel.roll`); poses are levelled before measuring.
+    ///   - imageSize: video size in pixels, for the levelling centre.
+    static func analyze(_ raw: [PoseFrame], pose3D: Pose3DSummary? = nil, view forcedView: CameraView? = nil,
+                        cameraRoll: Double? = nil, imageSize: Pt? = nil) -> SwingReport? {
+        var frames = raw
+        if let roll = cameraRoll, abs(roll) > 0.5 {
+            let c = imageSize.map { Pt(x: $0.x / 2, y: $0.y / 2) } ?? Pt(x: 0, y: 0)
+            frames = raw.map { $0.rotated(by: roll, around: c) }
+        }
         guard let p = SwingPhaseDetector.detect(frames) else { return nil }
         let view = forcedView ?? detectView(frames[p.address])
         let hand = detectHandedness(frames, p, view)
@@ -165,9 +173,10 @@ enum SwingAnalyzer {
         let torso = max(s.distance(to: ah), 1)
         var out: [Metric] = []
         if let b0 = bend(a) {
-            let r = rate(b0, good: 25...45, watch: 18...52)
+            // A camera on the ground looking up makes the torso look more bent, so the range is generous.
+            let r = rate(b0, good: 25...50, watch: 18...58)
             out.append(Metric(id: "posture", name: "Spine bend at address", value: b0, unit: "°",
-                              target: "25–45°", rating: r, fault: r == .good ? nil : .posture))
+                              target: "25–50°", rating: r, fault: r == .good ? nil : .posture))
             if let bi = bend(i) {
                 let lost = b0 - bi
                 let rr = lost <= 6 ? Rating.good : (lost <= 10 ? .watch : .fix)
