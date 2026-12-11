@@ -20,6 +20,11 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
     private let output = AVCaptureMovieFileOutput()
     private let queue = DispatchQueue(label: "golfmonitor.camera")
     private var configured = false
+    /// Gives the capture rotation for the current device. Sensor mounting differs between cameras and models
+    /// (e.g. the iPhone 17 front camera is upright at 0°, older front cameras at 90°), so never hard-code it.
+    private var rotation: AVCaptureDevice.RotationCoordinator?
+    /// The camera in use; read on the main queue after `configure` calls back.
+    private(set) var device: AVCaptureDevice?
     private var finish: ((Result<URL, Error>) -> Void)?
 
     /// Sets up the camera at its highest frame rate at up to 1080p, replacing any camera set up before.
@@ -68,8 +73,12 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
         if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         device.unlockForConfiguration()
 
+        let rc = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        rotation = rc
+        self.device = device
         if let c = output.connection(with: .video) {
-            if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
+            let a = rc.videoRotationAngleForHorizonLevelCapture
+            if c.isVideoRotationAngleSupported(a) { c.videoRotationAngle = a }
             if c.isVideoStabilizationSupported { c.preferredVideoStabilizationMode = .off }
             // Record the true (unmirrored) scene so left and right are real; only the preview is mirrored.
             if c.isVideoMirroringSupported {
@@ -90,6 +99,10 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
             self.finish = done
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString).appendingPathExtension("mov")
+            if let rc = self.rotation, let c = self.output.connection(with: .video) {
+                let a = rc.videoRotationAngleForHorizonLevelCapture
+                if c.isVideoRotationAngleSupported(a) { c.videoRotationAngle = a }
+            }
             self.output.startRecording(to: url, recordingDelegate: self)
         }
     }
@@ -110,50 +123,64 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
     }
 }
 
-/// Live camera preview, rotated for a portrait screen.
+/// Live camera preview, kept upright with a rotation coordinator (the right angle depends on the camera).
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
+    /// The camera feeding the session; a new value re-creates the rotation coordinator.
+    var device: AVCaptureDevice?
 
     final class PreviewUIView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var previewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
+        private var coordinator: AVCaptureDevice.RotationCoordinator?
+        private var angleObservation: NSKeyValueObservation?
         /// Block observer holding only a weak reference; it lives as long as the view.
-        private var observer: NSObjectProtocol?
+        private var startObserver: NSObjectProtocol?
+        private weak var currentDevice: AVCaptureDevice?
 
-        /// The preview connection only exists once the session has a camera, so rotate it whenever it may
-        /// have been (re)created: on layout, on update and when the session starts running.
-        func applyPortrait() {
-            if let c = previewLayer?.connection, c.isVideoRotationAngleSupported(90), c.videoRotationAngle != 90 {
-                c.videoRotationAngle = 90
+        func attach(_ device: AVCaptureDevice?) {
+            guard let device, device !== currentDevice, let layer = previewLayer else { applyAngle(); return }
+            currentDevice = device
+            let rc = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: layer)
+            coordinator = rc
+            angleObservation = rc.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.applyAngle() }
             }
+            applyAngle()
+        }
+
+        /// The preview connection only exists once the session has a camera, so this runs on layout, on update
+        /// and when the session starts.
+        func applyAngle() {
+            guard let a = coordinator?.videoRotationAngleForHorizonLevelPreview,
+                  let c = previewLayer?.connection, c.isVideoRotationAngleSupported(a) else { return }
+            if c.videoRotationAngle != a { c.videoRotationAngle = a }
         }
 
         func watch(_ session: AVCaptureSession) {
-            observer = NotificationCenter.default.addObserver(
+            startObserver = NotificationCenter.default.addObserver(
                 forName: AVCaptureSession.didStartRunningNotification, object: session, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.applyPortrait() }
+                    MainActor.assumeIsolated { self?.applyAngle() }
                 }
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            applyPortrait()
+            applyAngle()
         }
     }
 
     func makeUIView(context: Context) -> PreviewUIView {
         let v = PreviewUIView()
         v.previewLayer?.session = session
-        v.watch(session)
         v.previewLayer?.videoGravity = .resizeAspect
         v.backgroundColor = .black
+        v.watch(session)
+        v.attach(device)
         return v
     }
 
-    /// Bump this after switching cameras so the new preview connection gets rotated.
-    var generation = 0
-
     func updateUIView(_ v: PreviewUIView, context: Context) {
-        v.applyPortrait()
+        v.attach(device)
     }
 }

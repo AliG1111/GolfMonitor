@@ -14,7 +14,7 @@ struct CaptureView: View {
     @State private var showGuide = true
     @State private var level = LevelMeter()
     @AppStorage("useFrontCamera") private var useFront = true
-    @State private var previewGeneration = 0
+    @State private var previewDevice: AVCaptureDevice?
     @State private var showHelp = false
     /// Tilt captured when recording started.
     @State private var recordedRoll: Double?
@@ -27,7 +27,7 @@ struct CaptureView: View {
                 // The recorded frame is portrait 9:16; show it whole and draw the guides inside it.
                 let r = AVMakeRect(aspectRatio: CGSize(width: 9, height: 16), insideRect: CGRect(origin: .zero, size: g.size))
                 ZStack(alignment: .topLeading) {
-                    CameraPreview(session: camera.session, generation: previewGeneration)
+                    CameraPreview(session: camera.session, device: previewDevice)
                     if showGuide { guide(r) }
                 }
             }
@@ -167,7 +167,7 @@ struct CaptureView: View {
         level.frontCamera = useFront
         camera.configure(position: useFront ? .front : .back) { result in
             switch result {
-            case .success(let f): fps = f; camera.start(); previewGeneration += 1
+            case .success(let f): fps = f; previewDevice = camera.device; camera.start()
             case .failure(let e): errorText = e.localizedDescription
             }
         }
