@@ -33,7 +33,7 @@ A public repo gets free macOS build minutes. A private repo gets about 200 macOS
 
 ## Step 2: install with Sideloadly (free Apple ID)
 
-Same steps as Phone LiDAR. If Sideloadly already works on your PC, just do steps 3 and 5.
+If Sideloadly already works on your PC, just do steps 3 and 5.
 
 1. Install **iTunes** (the version from apple.com, not the Microsoft Store one) and **Sideloadly** (sideloadly.io) on the PC.
 2. Plug in the iPhone, unlock it and tap **Trust**.
