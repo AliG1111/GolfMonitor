@@ -73,7 +73,9 @@ struct SessionView: View {
                     .accessibilityLabel("Forward one frame")
             }
             .font(.title2)
-            Text(String(format: "%.3f s real time", model.realTime))
+            Text(String(format: "%.3f s real time", model.realTime)
+                 + (model.record.camera.map { " · \($0) camera" } ?? "")
+                 + (model.record.recordedFPS.map { String(format: " · %.0f fps", $0) } ?? ""))
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
     }

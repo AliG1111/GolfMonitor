@@ -16,6 +16,11 @@ struct BallSection: View {
                  : "Face-on estimates launch angle and ball speed. Keep the phone square to the ball's path.")
                 .font(.footnote).foregroundStyle(.secondary)
 
+            if model.record.camera == "front" {
+                Label("Filmed with the front camera\(model.record.recordedFPS.map { String(format: " at %.0f fps", $0) } ?? ""). The ball blurs more than at 240 fps, so if the automatic trace misses, trace by hand. Use the back camera for ball work.",
+                      systemImage: "info.circle")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             step(1, done: model.record.ball != nil, title: "Mark the ball at address") {
                 Button(model.record.ball == nil ? "Tap the ball" : "Mark again") { model.beginBallTap() }
                 if let d = model.record.ballDiameterPx {

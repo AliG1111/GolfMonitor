@@ -12,6 +12,10 @@ struct SessionRecord: Codable, Identifiable, Equatable {
     /// Camera side tilt (degrees, `CameraLevel.roll`) and upward tilt when filmed in the app; nil for imports.
     var cameraRoll: Double?
     var cameraPitchUp: Double?
+    /// "front" or "back" when filmed in the app; nil for imports.
+    var camera: String?
+    /// Frame rate the app recorded at.
+    var recordedFPS: Double?
 
     // Swing analysis
     var frames: [PoseFrame]?

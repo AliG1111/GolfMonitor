@@ -50,7 +50,8 @@ Same steps as Phone LiDAR. If Sideloadly already works on your PC, just do steps
    - The app saves the tilt with each swing and levels the pose before measuring. The upward view makes your torso look more bent, so the posture range is wider than the usual 25–45°.
 2. Tap **Film a swing**, check your position on screen, press record, walk to the ball and hit. Walk back and press stop. The app finds the swing inside the clip, so the walking doesn't matter.
    - **Front camera:** up to 120 fps on most iPhones. That's plenty for the swing (about 30 frames in a downswing), but the ball blurs more, so the tracer is less reliable and face-on ball speed is rougher.
-   - **Back camera** (switch button at the top): 240 fps for sharper ball tracking, but you can't see the screen while you line up.
+   - **Back camera:** 240 fps for sharper ball tracking, but you can't see the screen while you line up. Turn the phone around so the back faces you.
+   - Switch with **Front: see yourself / Back: sharper ball** at the top of the camera screen. The app remembers your choice, saves which camera and frame rate each swing used, and handles both the same way. Rule of thumb: front for swing practice, back for ball flight.
 3. Tap **Analyse swing**. Use **Address / Top / Impact / Finish** to jump between positions, and **¼ speed** or the frame buttons to study it.
 4. For the ball: open **Ball flight**, tap **Tap the ball**, mark your target (down the line), then **Trace automatically**, or **Trace by hand** if the automatic trace misses.
 

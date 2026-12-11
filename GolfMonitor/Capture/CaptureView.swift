@@ -35,12 +35,17 @@ struct CaptureView: View {
                     Button { showGuide.toggle() } label: { Image(systemName: "squareshape.split.2x2.dotted") }
                         .buttonStyle(.borderedProminent).tint(.black.opacity(0.6))
                         .accessibilityLabel("Show framing guide")
-                    Button { switchCamera() } label: { Image(systemName: "arrow.triangle.2.circlepath.camera") }
-                        .buttonStyle(.borderedProminent).tint(.black.opacity(0.6))
-                        .disabled(recording || fps == nil)
-                        .accessibilityLabel(useFront ? "Use the back camera" : "Use the front camera")
                 }
-                .padding()
+                .padding([.horizontal, .top])
+                Picker("Camera", selection: Binding(get: { useFront }, set: { if $0 != useFront { switchCamera() } })) {
+                    Text("Front: see yourself").tag(true)
+                    Text("Back: sharper ball").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .disabled(recording || fps == nil)
+                .padding(.horizontal)
+                .background(.black.opacity(0.35), in: .rect(cornerRadius: 8))
+                .padding(.horizontal)
                 Spacer()
                 if let errorText {
                     Text(errorText).foregroundStyle(.white).padding().background(.red.opacity(0.8), in: .rect(cornerRadius: 12))
@@ -172,8 +177,11 @@ struct CaptureView: View {
     private func save(_ url: URL) {
         saving = true
         do {
-            let r = try SessionStore.create(video: url, move: true, slowMotionFactor: 1,
+            var r = try SessionStore.create(video: url, move: true, slowMotionFactor: 1,
                                             cameraRoll: recordedRoll, cameraPitchUp: recordedPitch)
+            r.camera = useFront ? "front" : "back"
+            r.recordedFPS = fps
+            try SessionStore.save(r)
             camera.stop()
             onFinish(r.id)
             dismiss()
