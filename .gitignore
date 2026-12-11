@@ -1,0 +1,29 @@
+# Generated on the build machine by XcodeGen
+*.xcodeproj/
+build/
+DerivedData/
+Payload/
+*.ipa
+.DS_Store
+
+# Secrets and signing material must never be committed 
+cert_key
+cert_key.pub
+AuthKey_*.p8
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+
+# CI and build output
+logs/
+dist/
+*.xcresult
+simulators.json
+
+# Scan and reference media must never be committed 
+Reference/
+Scans/
+*.mov
+*.MOV
+Depth.bin
