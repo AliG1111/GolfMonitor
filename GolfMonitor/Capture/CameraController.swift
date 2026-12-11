@@ -117,11 +117,34 @@ struct CameraPreview: UIViewRepresentable {
     final class PreviewUIView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var previewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
+        /// Block observer holding only a weak reference; it lives as long as the view.
+        private var observer: NSObjectProtocol?
+
+        /// The preview connection only exists once the session has a camera, so rotate it whenever it may
+        /// have been (re)created: on layout, on update and when the session starts running.
+        func applyPortrait() {
+            if let c = previewLayer?.connection, c.isVideoRotationAngleSupported(90), c.videoRotationAngle != 90 {
+                c.videoRotationAngle = 90
+            }
+        }
+
+        func watch(_ session: AVCaptureSession) {
+            observer = NotificationCenter.default.addObserver(
+                forName: AVCaptureSession.didStartRunningNotification, object: session, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.applyPortrait() }
+                }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            applyPortrait()
+        }
     }
 
     func makeUIView(context: Context) -> PreviewUIView {
         let v = PreviewUIView()
         v.previewLayer?.session = session
+        v.watch(session)
         v.previewLayer?.videoGravity = .resizeAspect
         v.backgroundColor = .black
         return v
@@ -131,6 +154,6 @@ struct CameraPreview: UIViewRepresentable {
     var generation = 0
 
     func updateUIView(_ v: PreviewUIView, context: Context) {
-        if let c = v.previewLayer?.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
+        v.applyPortrait()
     }
 }

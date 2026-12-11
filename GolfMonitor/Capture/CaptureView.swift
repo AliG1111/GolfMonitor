@@ -15,6 +15,7 @@ struct CaptureView: View {
     @State private var level = LevelMeter()
     @AppStorage("useFrontCamera") private var useFront = true
     @State private var previewGeneration = 0
+    @State private var showHelp = false
     /// Tilt captured when recording started.
     @State private var recordedRoll: Double?
     @State private var recordedPitch: Double?
@@ -22,8 +23,15 @@ struct CaptureView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            CameraPreview(session: camera.session, generation: previewGeneration)
-            if showGuide { guide }
+            GeometryReader { g in
+                // The recorded frame is portrait 9:16; show it whole and draw the guides inside it.
+                let r = AVMakeRect(aspectRatio: CGSize(width: 9, height: 16), insideRect: CGRect(origin: .zero, size: g.size))
+                ZStack(alignment: .topLeading) {
+                    CameraPreview(session: camera.session, generation: previewGeneration)
+                    if showGuide { guide(r) }
+                }
+            }
+            .ignoresSafeArea()
             VStack {
                 HStack {
                     Button("Close") { camera.stop(); dismiss() }
@@ -35,6 +43,9 @@ struct CaptureView: View {
                     Button { showGuide.toggle() } label: { Image(systemName: "squareshape.split.2x2.dotted") }
                         .buttonStyle(.borderedProminent).tint(.black.opacity(0.6))
                         .accessibilityLabel("Show framing guide")
+                    Button { showHelp = true } label: { Image(systemName: "questionmark") }
+                        .buttonStyle(.borderedProminent).tint(.black.opacity(0.6))
+                        .accessibilityLabel("How to set up")
                 }
                 .padding([.horizontal, .top])
                 Picker("Camera", selection: Binding(get: { useFront }, set: { if $0 != useFront { switchCamera() } })) {
@@ -46,6 +57,7 @@ struct CaptureView: View {
                 .padding(.horizontal)
                 .background(.black.opacity(0.35), in: .rect(cornerRadius: 8))
                 .padding(.horizontal)
+                if !recording { levelReadout.padding(.top, 4) }
                 Spacer()
                 if let errorText {
                     Text(errorText).foregroundStyle(.white).padding().background(.red.opacity(0.8), in: .rect(cornerRadius: 12))
@@ -56,12 +68,9 @@ struct CaptureView: View {
                             .font(.title3.monospacedDigit()).foregroundStyle(.white)
                     }
                 } else {
-                    levelReadout
-                    Text(useFront
-                         ? "Screen facing you on a short tripod on the ground, 3.5–4 m (12 ft) away. Check you fit between the lines, press record, then walk to the ball. Face-on: square to your chest. Down the line: behind your hands, aimed at the target."
-                         : "Back camera: 240 fps for sharper ball tracking, but you can't see the screen. Line it up first, then press record.")
-                        .font(.footnote).foregroundStyle(.white).multilineTextAlignment(.center)
-                        .padding(10).background(.black.opacity(0.55), in: .rect(cornerRadius: 10)).padding(.horizontal)
+                    Text(useFront ? "Fit between the lines, press record, walk to the ball" : "Line up, press record")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(.black.opacity(0.55), in: Capsule())
                 }
                 recordButton.padding(.bottom, 24)
             }
@@ -70,29 +79,43 @@ struct CaptureView: View {
         .task { await setUp() }
         .onAppear { level.start() }
         .onDisappear { camera.stop(); level.stop() }
+        .sheet(isPresented: $showHelp) { setupHelp.presentationDetents([.medium]) }
         .persistentSystemOverlays(.hidden)
         .statusBarHidden()
     }
 
-    /// Ground-level framing: feet and ball low in the frame, head and hands at the top well inside it.
-    private var guide: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
+    /// Ground-level framing inside the video area `r`: head below the top line, feet and ball on the bottom line.
+    private func guide(_ r: CGRect) -> some View {
+        let top = r.minY + r.height * 0.16, bottom = r.minY + r.height * 0.78
+        return ZStack(alignment: .topLeading) {
             Path { p in
-                p.move(to: CGPoint(x: w / 2, y: h * 0.10))
-                p.addLine(to: CGPoint(x: w / 2, y: h * 0.90))
-                p.move(to: CGPoint(x: w * 0.1, y: h * 0.86))
-                p.addLine(to: CGPoint(x: w * 0.9, y: h * 0.86))
-                p.move(to: CGPoint(x: w * 0.25, y: h * 0.18))
-                p.addLine(to: CGPoint(x: w * 0.75, y: h * 0.18))
+                p.move(to: CGPoint(x: r.midX, y: top)); p.addLine(to: CGPoint(x: r.midX, y: bottom))
+                p.move(to: CGPoint(x: r.minX + r.width * 0.08, y: bottom)); p.addLine(to: CGPoint(x: r.maxX - r.width * 0.08, y: bottom))
+                p.move(to: CGPoint(x: r.minX + r.width * 0.25, y: top)); p.addLine(to: CGPoint(x: r.maxX - r.width * 0.25, y: top))
             }
-            .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
-            Text("Feet and ball on this line").font(.caption2).foregroundStyle(.white.opacity(0.85))
-                .position(x: w / 2, y: h * 0.86 + 12)
-            Text("Head below this line").font(.caption2).foregroundStyle(.white.opacity(0.85))
-                .position(x: w / 2, y: h * 0.18 - 12)
+            .stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
+            guideLabel("Head below this line").position(x: r.midX, y: top + 14)
+            guideLabel("Feet and ball on this line").position(x: r.midX, y: bottom - 14)
         }
         .allowsHitTesting(false)
+    }
+
+    private func guideLabel(_ s: String) -> some View {
+        Text(s).font(.caption.weight(.semibold)).foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 2).background(.black.opacity(0.45), in: Capsule())
+    }
+
+    private var setupHelp: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Setting up").font(.title3.bold())
+            Label("Short tripod on the ground, 3.5–4 m (12 ft) away, phone upright.", systemImage: "camera")
+            Label("Front camera: screen facing you, so you can check you fit between the lines. Back camera: 240 fps for a sharper ball, but line up first.", systemImage: "arrow.triangle.2.circlepath.camera")
+            Label("Keep Side tilt at 0 (Level) and tilt the phone up about 5–20°.", systemImage: "level")
+            Label("Face-on: square to your chest. Down the line: behind your hands, aimed at the target.", systemImage: "figure.golf")
+            Label("Press record, walk to the ball and swing. The app finds the swing in the clip.", systemImage: "record.circle")
+        }
+        .font(.subheadline)
+        .padding()
     }
 
     /// Side tilt should be near 0; the camera should point up a little (about 5–20°) from the ground.
