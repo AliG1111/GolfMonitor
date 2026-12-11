@@ -20,7 +20,8 @@ trajectory detection or by hand.
   `BallTracker` (Vision trajectories, ball size).
 - `GolfMonitor/Results/`: `SessionModel` (@MainActor @Observable: playback, jobs, taps), `VideoStage` (player +
   Canvas overlay), `SessionView`, `BallSection`.
-- `GolfMonitor/Capture/`: `CameraController` (highest fps ≤1080p, movie file), `CaptureView`.
+- `GolfMonitor/Capture/`: `CameraController` (highest fps ≤1080p, movie file), `CaptureView`, `LevelMeter`
+  (CoreMotion side/up tilt, saved as `cameraRoll`/`cameraPitchUp`; `SwingAnalyzer` levels poses by the roll).
 - `GolfMonitor/Storage/SessionStore`: `Documents/Sessions/Swing_<yyyy-MM-dd_HHmmss>/{Video.mov, Session.json}`.
 
 ## Conventions

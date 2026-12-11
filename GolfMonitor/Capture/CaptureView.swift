@@ -88,7 +88,7 @@ struct CaptureView: View {
             let sideOK = abs(level.roll) <= 2
             let upOK = (0...25).contains(level.pitchUp)
             HStack(spacing: 14) {
-                Label(sideOK ? "Level" : String(format: "Tilted %.0f° %@", abs(level.roll), level.roll > 0 ? "right" : "left"),
+                Label(sideOK ? "Level" : String(format: "Side tilt %.0f°", abs(level.roll)),
                       systemImage: sideOK ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(sideOK ? .green : .orange)
                 Label(String(format: "Up %.0f°", level.pitchUp), systemImage: upOK ? "checkmark.circle.fill" : "arrow.up.circle")
