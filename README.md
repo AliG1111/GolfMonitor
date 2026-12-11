@@ -1,0 +1,77 @@
+# Golf Monitor: iPhone swing analyser and ball tracer, built without a Mac
+
+Film a swing in slow motion on your iPhone. The app finds your body in every frame, picks out **address, top, impact and finish**, measures your tempo and key positions, and gives you **one thing to work on first, with a drill**. It can also **trace the ball**: from behind (down the line) it shows the start direction and the curve (draw, fade, push, pull…), and from face-on it estimates launch angle and a rough ball speed.
+
+You need: a Windows PC, an iPhone on iOS 17 or later (an iPhone 12 Pro or newer is best for 240 fps and 3D pose), a USB cable, a free GitHub account, and a tripod or phone clamp.
+
+## What it measures
+
+| Camera view | Swing checks | Ball |
+|---|---|---|
+| **Face-on** (phone facing your chest) | Tempo (backswing : downswing), head sway, head at impact, hip sway, hip shift toward the target, spine tilt at impact, balance at finish, lead arm at top, shoulder and hip turn and X-factor (3D pose) | Launch angle, rough ball speed (mph, km/h) |
+| **Down the line** (behind your hands, aimed at the target) | Tempo, spine bend at address, posture kept to impact, early extension (hips toward the ball), head rise or dip, turn (3D pose) | Start line, curve, shot shape (push draw, fade, slice…) |
+
+Each measurement is rated green, orange or red. The worst faults come with a plain-English reason and a practice drill.
+
+**Limits of one phone camera:** it can't measure spin, true carry, club path or face angle in degrees the way a radar or dual-camera launch monitor can. Angles from down the line are on-screen directions, not exact degrees, and ball speed from face-on is a rough estimate scaled by the ball's size in the picture.
+
+## How it works
+
+- **Capture:** AVFoundation records with the back camera at its highest frame rate up to 1080p (240 fps on recent iPhones).
+- **Swing:** Vision's `VNDetectHumanBodyPoseRequest` finds 17 joints in up to 450 frames. The hand path finds the phases. `VNDetectHumanBodyPose3DRequest` measures shoulder and hip turn at address and top.
+- **Ball:** Vision's `VNDetectTrajectoriesRequest` looks for small objects moving on a curved path after impact. The app keeps the path that starts at the ball you tapped. If it can't find one, use **Trace by hand**: step frame by frame and tap the ball.
+- Everything runs on the phone. Nothing is uploaded.
+
+## Step 1: build the app in the cloud
+
+1. Open the repo's **Actions** tab. If asked, click **I understand my workflows, go ahead and enable them**.
+2. Pick **Build iOS app**, then **Run workflow**. Builds also run for every pull request and every push to `main`.
+3. Wait for both jobs to go green (about 5–10 minutes): **unsigned-ipa** builds the app, and **unit-tests** checks the swing and ball maths.
+4. Open the run, scroll to **Artifacts** and download `GolfMonitor-unsigned-ipa-N`. Unzip it to get `GolfMonitor-unsigned-N.ipa`.
+
+A public repo gets free macOS build minutes. A private repo gets about 200 macOS minutes a month (roughly 20 builds).
+
+## Step 2: install with Sideloadly (free Apple ID)
+
+Same steps as Phone LiDAR. If Sideloadly already works on your PC, just do steps 3 and 5.
+
+1. Install **iTunes** (the version from apple.com, not the Microsoft Store one) and **Sideloadly** (sideloadly.io) on the PC.
+2. Plug in the iPhone, unlock it and tap **Trust**.
+3. In Sideloadly, drag in the `.ipa`, enter your Apple ID and click **Start**.
+4. On the iPhone: **Settings › General › VPN & Device Management**, tap your Apple ID and **Trust**. On iOS 16 and later, also turn on **Settings › Privacy & Security › Developer Mode** and restart.
+5. A free Apple ID signature lasts **7 days**. Re-run Sideloadly to refresh it; your saved swings stay. A free Apple ID can have at most 3 sideloaded apps at a time.
+
+## Step 3: film and analyse
+
+1. Put the phone on a tripod at hip height, about 3 m (10 ft) away, in portrait.
+   - **Face-on:** square to your chest, ball in the middle of the frame.
+   - **Down the line:** behind your hands, pointing at the target, with sky above you for the ball.
+2. Tap **Film a swing**, press record, hit one shot, and press stop when the ball lands or after the finish.
+3. Tap **Analyse swing**. Use **Address / Top / Impact / Finish** to jump between positions, and **¼ speed** or the frame buttons to study it.
+4. For the ball: open **Ball flight**, tap **Tap the ball**, mark your target (down the line), then **Trace automatically**, or **Trace by hand** if the automatic trace misses.
+
+You can also import a video from Photos. For a Camera-app slow-mo, choose how it was filmed (120 or 240 fps) so the timing is right.
+
+Saved swings live in *Files › On My iPhone › Golf Monitor › Sessions*, one folder per swing with `Video.mov` and `Session.json`.
+
+## Folder layout
+
+```
+project.yml                     XcodeGen spec (the .xcodeproj is generated on the build Mac)
+Support/Info.plist              Permissions and app settings
+GolfMonitor/App/                App entry, home screen, filming tips
+GolfMonitor/Capture/            Slow-motion camera recorder
+GolfMonitor/Analysis/           Pose types, phase detection, metrics, tips, Vision video analysis
+GolfMonitor/Ball/               Ball-flight maths and Vision trajectory tracking
+GolfMonitor/Results/            Swing screen: video with overlays, results, ball tracer
+GolfMonitor/Storage/            Session folders and Session.json
+Tests/GolfMonitorTests/         Unit tests for the pure maths (run in the cloud build)
+.github/workflows/ios-build.yml Cloud build and tests
+```
+
+## Roadmap
+
+- LiDAR distance calibration (true metres per pixel for ball speed and positions).
+- Club tracking (shaft plane, club path) with a custom Core ML model.
+- Side-by-side comparison with a previous swing, and progress over time.
+- Live mode: automatic recording triggered by the swing, and voice feedback at the range.
