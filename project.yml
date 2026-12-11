@@ -1,0 +1,71 @@
+# XcodeGen spec. The cloud Mac turns this into GolfMonitor.xcodeproj at build time,
+# so no Xcode project file is kept in the repository.
+name: GolfMonitor
+
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    VERSIONING_SYSTEM: apple-generic
+    # Keep the build warning-free: any compiler warning fails the build (app and test targets).
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+
+targets:
+  GolfMonitor:
+    type: application
+    platform: iOS
+    sources:
+      - path: GolfMonitor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.golfmonitor.app
+        PRODUCT_NAME: GolfMonitor
+        INFOPLIST_FILE: Support/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+
+  # Host-less XCTest bundle: compiles the pure-logic files listed below with the tests,
+  # so it runs on any iOS Simulator. Add a pure-logic file here when it gets tests.
+  GolfMonitorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/GolfMonitorTests
+      - path: GolfMonitor/Analysis/PoseTypes.swift
+      - path: GolfMonitor/Analysis/SwingPhases.swift
+      - path: GolfMonitor/Analysis/SwingMetrics.swift
+      - path: GolfMonitor/Analysis/SwingTips.swift
+      - path: GolfMonitor/Ball/BallFlightMath.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.golfmonitor.app.tests
+        PRODUCT_NAME: GolfMonitorTests
+        GENERATE_INFOPLIST_FILE: YES
+        LM_SKIP_METADATA_EXTRACTION: YES
+
+schemes:
+  GolfMonitor:
+    build:
+      targets:
+        GolfMonitor: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  GolfMonitorTests:
+    build:
+      targets:
+        GolfMonitorTests: all
+    test:
+      config: Debug
+      targets:
+        - GolfMonitorTests
