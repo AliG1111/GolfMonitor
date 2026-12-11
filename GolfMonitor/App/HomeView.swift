@@ -49,7 +49,13 @@ struct HomeView: View {
                     }
                     .onDelete(perform: delete)
                 }
-                Section("How to film") { FilmingTips() }
+                Section {
+                    FilmingTips()
+                } header: {
+                    Text("How to film")
+                } footer: {
+                    Text("Golf Monitor " + AppVersion.text)
+                }
             }
             .navigationTitle("Golf Monitor")
             .navigationDestination(for: String.self) { id in

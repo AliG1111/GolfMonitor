@@ -10,6 +10,16 @@ struct GolfMonitorApp: App {
     }
 }
 
+enum AppVersion {
+    /// "0.1 (build 10)": the cloud build number is the GitHub Actions run number.
+    static var text: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(v) (build \(b))"
+    }
+}
+
 enum Theme {
     static let fairway = Color(red: 0.06, green: 0.30, blue: 0.20)
     static let accent = Color(red: 0.10, green: 0.55, blue: 0.33)

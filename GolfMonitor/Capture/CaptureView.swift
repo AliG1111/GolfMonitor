@@ -68,7 +68,8 @@ struct CaptureView: View {
                             .font(.title3.monospacedDigit()).foregroundStyle(.white)
                     }
                 } else {
-                    Text(useFront ? "Fit between the lines, press record, walk to the ball" : "Line up, press record")
+                    Text((useFront ? "Fit between the lines, press record, walk to the ball" : "Line up, press record")
+                         + " · build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))
                         .font(.footnote.weight(.semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 10).padding(.vertical, 5).background(.black.opacity(0.55), in: Capsule())
                 }
