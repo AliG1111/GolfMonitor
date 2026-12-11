@@ -6,9 +6,30 @@ final class CameraLevelTests: XCTestCase {
         XCTAssertEqual(CameraLevel.pitchUp(gravityZ: 0), 0, accuracy: 1e-9)
     }
 
-    func testPitchUpWhenScreenFacesUpward() {
-        // Camera pointing 30° up: gravity has a −z part of sin 30°.
-        XCTAssertEqual(CameraLevel.pitchUp(gravityZ: -0.5), 30, accuracy: 1e-6)
+    func testPitchUpForEachCamera() {
+        // Front camera pointing 30° up: the screen tilts back, so gravity has a −z part of sin 30°.
+        XCTAssertEqual(CameraLevel.pitchUp(gravityZ: -0.5, frontCamera: true), 30, accuracy: 1e-6)
+        // Back camera pointing 30° up: the screen tilts forward, gravity has a +z part.
+        XCTAssertEqual(CameraLevel.pitchUp(gravityZ: 0.5), 30, accuracy: 1e-6)
+    }
+
+    func testFrontCameraRollIsMirrored() {
+        XCTAssertEqual(CameraLevel.roll(gravityX: 0.2, gravityY: -0.98, frontCamera: true),
+                       -CameraLevel.roll(gravityX: 0.2, gravityY: -0.98), accuracy: 1e-9)
+    }
+
+    func testSwingWindowAroundDownswingInLongClip() throws {
+        // 10 s of standing still, then the synthetic swing (downswing ends at 11.55 s), sampled sparsely.
+        let still = (0..<20).map { i -> PoseFrame in
+            var f = syntheticSwing()[0]
+            f.time = Double(i) * 0.5
+            return f
+        }
+        let swing = syntheticSwing().map { f -> PoseFrame in var g = f; g.time += 10; return g }
+        let sparse = still + stride(from: 0, to: swing.count, by: 12).map { swing[$0] }
+        let w = try XCTUnwrap(SwingPhaseDetector.swingWindow(sparse))
+        XCTAssertTrue(w.contains(10.5), "\(w)")   // address
+        XCTAssertTrue(w.contains(11.95), "\(w)")  // finish
     }
 
     func testRotatingByRollMakesTrueVerticalVertical() {

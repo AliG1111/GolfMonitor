@@ -74,12 +74,19 @@ enum Handedness: String, Codable {
 }
 
 enum CameraLevel {
-    /// Side tilt of a portrait phone from its gravity vector (device axes, x right, y up): 0 when level,
-    /// + when true "down" leans toward image right. Rotating poses by this angle makes true vertical vertical.
-    static func roll(gravityX gx: Double, gravityY gy: Double) -> Double { atan2(gx, -gy) * 180 / .pi }
+    /// Side tilt of a portrait phone from its gravity vector (device axes, x right, y up, z out of the screen),
+    /// for the recorded (unmirrored) image: 0 when level, + when true "down" leans toward image right.
+    /// Rotating poses by this angle makes true vertical vertical. The front camera's image is left-right
+    /// reversed relative to the device x axis.
+    static func roll(gravityX gx: Double, gravityY gy: Double, frontCamera: Bool = false) -> Double {
+        atan2(frontCamera ? -gx : gx, -gy) * 180 / .pi
+    }
 
-    /// How far the back camera points up from horizontal, degrees (+ = up), from the gravity vector.
-    static func pitchUp(gravityZ gz: Double) -> Double { asin(max(-1, min(1, -gz))) * 180 / .pi }
+    /// How far the camera points up from horizontal, degrees (+ = up). The front camera looks along +z,
+    /// the back camera along −z.
+    static func pitchUp(gravityZ gz: Double, frontCamera: Bool = false) -> Double {
+        asin(max(-1, min(1, frontCamera ? -gz : gz))) * 180 / .pi
+    }
 }
 
 enum Numeric {

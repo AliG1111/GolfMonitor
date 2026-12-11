@@ -9,6 +9,8 @@ final class LevelMeter {
     /// Camera pointing up from horizontal, degrees.
     var pitchUp: Double = 0
     var available = false
+    /// The front (screen-side) camera is in use.
+    var frontCamera = true
     private let motion = CMMotionManager()
 
     func start() {
@@ -18,8 +20,9 @@ final class LevelMeter {
         motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
             guard let g = data?.gravity else { return }
             MainActor.assumeIsolated {
-                self?.roll = CameraLevel.roll(gravityX: g.x, gravityY: g.y)
-                self?.pitchUp = CameraLevel.pitchUp(gravityZ: g.z)
+                guard let self else { return }
+                self.roll = CameraLevel.roll(gravityX: g.x, gravityY: g.y, frontCamera: self.frontCamera)
+                self.pitchUp = CameraLevel.pitchUp(gravityZ: g.z, frontCamera: self.frontCamera)
             }
         }
     }

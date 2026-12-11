@@ -145,7 +145,8 @@ struct HomeView: View {
 
 struct FilmingTips: View {
     private let tips: [(String, String)] = [
-        ("camera", "Put the phone on a short tripod on the ground, 3.5–4 m (12 ft) away. Keep it level side to side and tilt it up just enough to fit your head and club."),
+        ("camera", "Put the phone on a short tripod on the ground, screen facing you, 3.5–4 m (12 ft) away. Keep it level side to side and tilt it up just enough to fit your head and club."),
+        ("record.circle", "Press record, walk to the ball and swing. The app finds the swing in the clip, so walking there and back doesn't matter."),
         ("person.fill", "Face-on: the phone faces your chest, square to the target line. Best for sway, weight shift and tilt."),
         ("arrow.up.forward", "Down the line: behind your hands, pointing at the target. Best for posture, early extension and the ball's start line and curve."),
         ("figure.golf", "Keep your whole body, the club and the ball in the frame. Film in bright light."),

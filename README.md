@@ -17,8 +17,8 @@ Each measurement is rated green, orange or red. The worst faults come with a pla
 
 ## How it works
 
-- **Capture:** AVFoundation records with the back camera at its highest frame rate up to 1080p (240 fps on recent iPhones).
-- **Swing:** Vision's `VNDetectHumanBodyPoseRequest` finds 17 joints in up to 450 frames. The hand path finds the phases. `VNDetectHumanBodyPose3DRequest` measures shoulder and hip turn at address and top.
+- **Capture:** AVFoundation records with the front (screen-side) camera by default, or the back camera, at its highest frame rate up to 1080p (front: 120 fps; back: 240 fps on recent iPhones). The saved video is unmirrored.
+- **Swing:** Vision's `VNDetectHumanBodyPoseRequest` finds 17 joints. In a long clip, a quick pass finds the swing, then up to 450 frames around it are analysed. The hand path finds the phases. `VNDetectHumanBodyPose3DRequest` measures shoulder and hip turn at address and top.
 - **Ball:** Vision's `VNDetectTrajectoriesRequest` looks for small objects moving on a curved path after impact. The app keeps the path that starts at the ball you tapped. If it can't find one, use **Trace by hand**: step frame by frame and tap the ball.
 - Everything runs on the phone. Nothing is uploaded.
 
@@ -43,11 +43,14 @@ Same steps as Phone LiDAR. If Sideloadly already works on your PC, just do steps
 
 ## Step 3: film and analyse
 
-1. Put the phone in portrait on a **short tripod on the ground**, about 3.5–4 m (12 ft) away. Use the camera screen's level readout: keep **Level** green (no side tilt) and tilt the phone **up** just enough (about 5–20°) that your head and the club at the top stay below the top guide line, with your feet and the ball on the bottom line.
+1. Put the phone in portrait on a **short tripod on the ground**, about 3.5–4 m (12 ft) away, with the **screen facing you**. The app films with the front (screen-side) camera, so you can see yourself and the guide lines before you swing. The preview is mirrored like a mirror, but the saved video isn't, so left and right are real.
+   - Use the level readout: keep **Level** green (no side tilt) and tilt the phone **up** just enough (about 5–20°) that your head and the club at the top stay below the top line, with your feet and the ball on the bottom line.
    - **Face-on:** square to your chest, ball in the middle of the frame.
    - **Down the line:** behind your hands, pointing at the target. From the ground the ball flies against the sky, which helps the tracer.
    - The app saves the tilt with each swing and levels the pose before measuring. The upward view makes your torso look more bent, so the posture range is wider than the usual 25–45°.
-2. Tap **Film a swing**, press record, hit one shot, and press stop when the ball lands or after the finish.
+2. Tap **Film a swing**, check your position on screen, press record, walk to the ball and hit. Walk back and press stop. The app finds the swing inside the clip, so the walking doesn't matter.
+   - **Front camera:** up to 120 fps on most iPhones. That's plenty for the swing (about 30 frames in a downswing), but the ball blurs more, so the tracer is less reliable and face-on ball speed is rougher.
+   - **Back camera** (switch button at the top): 240 fps for sharper ball tracking, but you can't see the screen while you line up.
 3. Tap **Analyse swing**. Use **Address / Top / Impact / Finish** to jump between positions, and **¼ speed** or the frame buttons to study it.
 4. For the ball: open **Ball flight**, tap **Tap the ball**, mark your target (down the line), then **Trace automatically**, or **Trace by hand** if the automatic trace misses.
 

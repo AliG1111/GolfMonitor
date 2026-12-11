@@ -52,13 +52,37 @@ enum VideoAnalyzer {
         (.leftKnee, .leftKnee), (.rightKnee, .rightKnee), (.leftAnkle, .leftAnkle), (.rightAnkle, .rightAnkle),
     ]
 
-    /// Body pose for up to `maxPoseFrames` evenly spaced frames. Only frames with hands, shoulders and hips are kept.
+    /// Body pose for the swing, with only frames that have hands, shoulders and hips.
+    /// A short clip is analysed evenly (up to `maxPoseFrames`). A long clip (e.g. walking from the phone to the
+    /// ball first) gets a sparse pass to find the swing, then a dense pass over just the swing window.
     /// - Parameter progress: 0...1, called from the analysing thread.
     static func poses(url: URL, slowMotionFactor: Double,
                       progress: @escaping @Sendable (Double) -> Void) async throws -> [PoseFrame] {
         let asset = AVURLAsset(url: url)
         let info = try await VideoInfo.load(asset)
+        let factor = max(slowMotionFactor, 1)
+        let total = max(info.fps * info.duration, 1)
+        if total <= maxPoseFrames * 1.2 {
+            return try read(asset, info, from: 0, to: info.duration, step: 1, factor: factor, progress: progress)
+        }
+        let coarseStep = max(1, Int((total / 300).rounded(.up)))
+        let coarse = try read(asset, info, from: 0, to: info.duration, step: coarseStep, factor: factor) { progress($0 * 0.4) }
+        guard let window = SwingPhaseDetector.swingWindow(coarse) else {
+            let step = max(1, Int((total / maxPoseFrames).rounded(.up)))
+            return try read(asset, info, from: 0, to: info.duration, step: step, factor: factor) { progress(0.4 + $0 * 0.6) }
+        }
+        let from = window.lowerBound * factor, to = min(info.duration, window.upperBound * factor)
+        let frames = max((to - from) * info.fps, 1)
+        let step = max(1, Int((frames / maxPoseFrames).rounded(.up)))
+        return try read(asset, info, from: from, to: to, step: step, factor: factor) { progress(0.4 + $0 * 0.6) }
+    }
+
+    /// Runs body pose on every `step`-th frame between `from` and `to` (video seconds).
+    private static func read(_ asset: AVURLAsset, _ info: VideoInfo, from: Double, to: Double, step: Int,
+                             factor: Double, progress: (Double) -> Void) throws -> [PoseFrame] {
         let reader = try AVAssetReader(asset: asset)
+        reader.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 6000),
+                                       end: CMTime(seconds: to, preferredTimescale: 6000))
         let out = AVAssetReaderTrackOutput(track: info.track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
         ])
@@ -66,10 +90,7 @@ enum VideoAnalyzer {
         guard reader.canAdd(out) else { throw AnalysisError.unreadable }
         reader.add(out)
         guard reader.startReading() else { throw reader.error ?? AnalysisError.unreadable }
-
-        let total = max(info.fps * info.duration, 1)
-        let step = max(1, Int((total / maxPoseFrames).rounded(.up)))
-        let factor = max(slowMotionFactor, 1)
+        let expected = max((to - from) * info.fps, 1)
         var frames: [PoseFrame] = []
         var index = 0
         while let sample = out.copyNextSampleBuffer() {
@@ -80,7 +101,7 @@ enum VideoAnalyzer {
             if let f = pose(pixels, orientation: info.orientation, size: info.uprightSize, time: t / factor) {
                 frames.append(f)
             }
-            progress(min(1, Double(index) / total))
+            progress(min(1, Double(index) / expected))
         }
         if reader.status == .failed { throw reader.error ?? AnalysisError.unreadable }
         return frames

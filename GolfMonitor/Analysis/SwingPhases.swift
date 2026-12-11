@@ -20,6 +20,27 @@ struct SwingPhases: Codable, Equatable {
 /// hands were still near their lowest point (the takeaway), and the finish the first moment the hands are still
 /// again at least 0.3 s after impact.
 enum SwingPhaseDetector {
+    /// Real-time window around the fastest hand movement (the downswing) in sparsely sampled frames:
+    /// 2.5 s before it to 2 s after it. Used to analyse only the swing in a long clip.
+    static func swingWindow(_ frames: [PoseFrame]) -> ClosedRange<Double>? {
+        guard frames.count >= 4 else { return nil }
+        let torsos = frames.compactMap { f -> Double? in
+            guard let s = f.shoulders, let h = f.hips else { return nil }
+            return s.distance(to: h)
+        }
+        guard let torso = Numeric.median(torsos), torso > 1 else { return nil }
+        var best: (time: Double, speed: Double)?
+        for i in 1..<frames.count {
+            guard let a = frames[i - 1].hands, let b = frames[i].hands else { continue }
+            let dt = frames[i].time - frames[i - 1].time
+            guard dt > 0 else { continue }
+            let v = a.distance(to: b) / torso / dt
+            if best == nil || v > (best?.speed ?? 0) { best = ((frames[i].time + frames[i - 1].time) / 2, v) }
+        }
+        guard let peak = best, peak.speed > 1 else { return nil }
+        return max(0, peak.time - 2.5)...(peak.time + 2.0)
+    }
+
     static func detect(_ frames: [PoseFrame]) -> SwingPhases? {
         let n = frames.count
         guard n >= 8, frames.allSatisfy(\.isUsable) else { return nil }

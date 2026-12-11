@@ -13,7 +13,7 @@ enum CaptureError: LocalizedError {
     }
 }
 
-/// Back-camera slow-motion movie recorder. All session work runs on `queue`; callbacks arrive on the main queue.
+/// Slow-motion movie recorder for the front (screen-side) or back camera. All session work runs on `queue`; callbacks arrive on the main queue.
 /// `@unchecked Sendable`: mutable state is only touched on `queue`.
 final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
@@ -22,16 +22,17 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
     private var configured = false
     private var finish: ((Result<URL, Error>) -> Void)?
 
-    /// Sets up the highest frame rate at up to 1080p. Calls back with the frame rate.
-    func configure(_ done: @escaping (Result<Double, Error>) -> Void) {
+    /// Sets up the camera at its highest frame rate at up to 1080p, replacing any camera set up before.
+    /// Calls back with the frame rate.
+    func configure(position: AVCaptureDevice.Position, _ done: @escaping (Result<Double, Error>) -> Void) {
         queue.async {
-            let result = Result { try self.configureOnQueue() }
+            let result = Result { try self.configureOnQueue(position) }
             DispatchQueue.main.async { done(result) }
         }
     }
 
-    private func configureOnQueue() throws -> Double {
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
+    private func configureOnQueue(_ position: AVCaptureDevice.Position) throws -> Double {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position) else {
             throw CaptureError.noCamera
         }
         var best: (format: AVCaptureDevice.Format, fps: Double, width: Int32)?
@@ -50,10 +51,14 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         session.sessionPreset = .inputPriority
+        for old in session.inputs { session.removeInput(old) }
         let input = try AVCaptureDeviceInput(device: device)
-        guard session.canAddInput(input), session.canAddOutput(output) else { throw CaptureError.cannotConfigure }
+        guard session.canAddInput(input) else { throw CaptureError.cannotConfigure }
         session.addInput(input)
-        session.addOutput(output)
+        if !session.outputs.contains(output) {
+            guard session.canAddOutput(output) else { throw CaptureError.cannotConfigure }
+            session.addOutput(output)
+        }
 
         try device.lockForConfiguration()
         device.activeFormat = choice.format
@@ -66,6 +71,11 @@ final class CameraController: NSObject, AVCaptureFileOutputRecordingDelegate, @u
         if let c = output.connection(with: .video) {
             if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
             if c.isVideoStabilizationSupported { c.preferredVideoStabilizationMode = .off }
+            // Record the true (unmirrored) scene so left and right are real; only the preview is mirrored.
+            if c.isVideoMirroringSupported {
+                c.automaticallyAdjustsVideoMirroring = false
+                c.isVideoMirrored = false
+            }
         }
         configured = true
         return choice.fps
@@ -116,6 +126,9 @@ struct CameraPreview: UIViewRepresentable {
         v.backgroundColor = .black
         return v
     }
+
+    /// Bump this after switching cameras so the new preview connection gets rotated.
+    var generation = 0
 
     func updateUIView(_ v: PreviewUIView, context: Context) {
         if let c = v.previewLayer?.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
