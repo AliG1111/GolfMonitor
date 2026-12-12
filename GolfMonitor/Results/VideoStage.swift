@@ -73,6 +73,42 @@ struct VideoStage: View {
             }
         }
 
+        // Target swing path (second colour), from the top back down to address.
+        if model.showTarget, let f = record.frames, let r = record.report {
+            let pts = SwingPath.targetHandPath(f, r.phases, r.handedness, view: r.view)
+            if let first = pts.first {
+                var path = Path()
+                path.move(to: v(first))
+                for p in pts.dropFirst() { path.addLine(to: v(p)) }
+                ctx.stroke(path, with: .color(Theme.target.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round, dash: [8, 6]))
+            }
+            // Swing plane line from the ball through the hands at address (down the line).
+            if r.view == .downTheLine, let ball = record.ball, let h = f[r.phases.address].hands {
+                let d = h - ball
+                if d.length > 1 {
+                    var line = Path()
+                    line.move(to: v(ball))
+                    line.addLine(to: v(ball + d * 3))
+                    ctx.stroke(line, with: .color(Theme.target.opacity(0.6)), lineWidth: 1.5)
+                }
+            }
+        }
+
+        if let ghost = model.targetPose {
+            var path = Path()
+            for (a, b) in Self.bones {
+                guard let pa = ghost[a], let pb = ghost[b] else { continue }
+                path.move(to: v(pa))
+                path.addLine(to: v(pb))
+            }
+            ctx.stroke(path, with: .color(Theme.target.opacity(0.85)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            if let n = ghost[.nose] {
+                ctx.stroke(Path(ellipseIn: CGRect(x: v(n).x - 14, y: v(n).y - 14, width: 28, height: 28)),
+                           with: .color(Theme.target.opacity(0.85)), lineWidth: 2)
+            }
+        }
+
         if let pose = model.currentPose {
             var path = Path()
             for (a, b) in Self.bones {

@@ -7,6 +7,7 @@ enum Rating: String, Codable {
 /// A swing fault that has a tip and a drill in `SwingTips`. Order = coaching priority (most important first).
 enum Fault: String, Codable, CaseIterable {
     case noWeightShift, earlyExtension, lossOfPosture, headSway, hipSway, hipSlide, headAheadAtImpact
+    case overTheTop, tooInToOut
     case smallShoulderTurn, bentLeadArm, noTiltAtImpact, headRise, headDip, posture
     case rushedBackswing, slowBackswing, poorFinish
 }
@@ -197,6 +198,19 @@ enum SwingAnalyzer {
             out.append(Metric(id: "headHeight", name: "Head height change at impact", value: rise,
                               unit: "% torso length", target: "within ±6%", rating: r,
                               fault: r == .good ? nil : (rise > 0 ? .headRise : .headDip)))
+        }
+        if let offset = SwingPath.handPathOffset(f, p, hand) {
+            let r: Rating
+            let fault: Fault?
+            switch offset {
+            case -15...6: r = .good; fault = nil
+            case 6...12: r = .watch; fault = .overTheTop
+            case 12...: r = .fix; fault = .overTheTop
+            default: r = .watch; fault = .tooInToOut
+            }
+            out.append(Metric(id: "path", name: "Swing path (hands): " + SwingPath.label(offset), value: offset,
+                              unit: "% torso length", target: "neutral to slightly in-to-out (−15 to +6%)",
+                              rating: r, fault: fault))
         }
         return out
     }

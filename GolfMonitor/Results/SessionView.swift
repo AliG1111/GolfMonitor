@@ -16,6 +16,7 @@ struct SessionView: View {
                     .overlay(alignment: .top) { tapBanner }
                 transport
                 phaseChips
+                if model.record.report != nil { overlayLegend }
                 Picker("Section", selection: $tab) {
                     Text("Swing").tag(0)
                     Text("Ball flight").tag(1)
@@ -80,6 +81,17 @@ struct SessionView: View {
         }
     }
 
+    private var overlayLegend: some View {
+        HStack(spacing: 12) {
+            Label("You", systemImage: "figure.stand").foregroundStyle(.green)
+            Label("Target", systemImage: "figure.stand").foregroundStyle(Theme.target)
+                .opacity(model.showTarget ? 1 : 0.4)
+            Spacer()
+            Toggle("Show target", isOn: $model.showTarget).labelsHidden()
+        }
+        .font(.caption.weight(.semibold))
+    }
+
     @ViewBuilder private var phaseChips: some View {
         if let p = model.record.report?.phases {
             HStack {
@@ -116,6 +128,12 @@ struct SwingSection: View {
                     ForEach(CameraView.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 Button("Analyse again") { model.analyzeSwing() }.disabled(model.busy != nil)
+                if r.view == .faceOn {
+                    Text("Swing path (in-to-out or out-to-in) needs a down-the-line video: film from behind your hands, aimed at the target.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Text("Cyan shows a target: your body with the measured faults corrected (hips, head, spine) and the hand path to swing down on. Swing path comes from your hands, not the clubface.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Text("Positions come from Apple's body-pose detection on a single camera, so treat values as estimates. Turn angles use 3D pose and are rougher.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
@@ -132,8 +150,10 @@ struct SwingSection: View {
     private func summary(_ r: SwingReport) -> some View {
         let tempo = r.metrics.first { $0.id == "tempo" }
         let f = model.record.frames ?? []
+        let path = r.metrics.first { $0.id == "path" }
         return HStack(spacing: 10) {
             Stat(label: "View", value: r.view.title)
+            if let path { Stat(label: "Path", value: SwingPath.label(path.value)) }
             Stat(label: "Golfer", value: r.handedness.title)
             if let tempo { Stat(label: "Tempo", value: String(format: "%.1f : 1", tempo.value)) }
             if f.indices.contains(r.phases.impact) {

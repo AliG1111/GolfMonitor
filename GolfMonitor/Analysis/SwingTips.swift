@@ -39,6 +39,14 @@ enum SwingTips {
             return Tip(title: "Keep your head behind the ball",
                        why: "Your head moves toward the target before impact. It steepens the swing and causes pulls, slices and divots that are too deep.",
                        drill: "Hit shots while looking at the back of the ball until after it's gone. Feel your head stay put as your chest turns.")
+        case .overTheTop:
+            return Tip(title: "Swing from the inside (you're coming over the top)",
+                       why: "On the way down your hands move out toward the ball, above your backswing path. That makes an out-to-in path: pulls, slices and glancing contact.",
+                       drill: "Put a headcover just outside the ball, on the far side of the target line. Make swings that miss it. Start down by dropping your hands toward your trail pocket before you turn.")
+        case .tooInToOut:
+            return Tip(title: "Your path is too far in-to-out",
+                       why: "Your hands come down well inside your backswing path and then swing out. A little in-to-out is good, but this much causes blocks to the right and hooks (mirror that for a left-hander).",
+                       drill: "Lay an alignment stick on the target line. Swing so the club's path after impact runs along the stick, turning your chest through to the target instead of throwing your hands out.")
         case .smallShoulderTurn:
             return Tip(title: "Make a fuller shoulder turn",
                        why: "Your shoulders turn less than about 80°. A short turn costs distance and usually makes the arms take over.",

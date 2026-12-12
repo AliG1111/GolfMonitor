@@ -44,6 +44,8 @@ targets:
       - path: GolfMonitor/Analysis/SwingPhases.swift
       - path: GolfMonitor/Analysis/SwingMetrics.swift
       - path: GolfMonitor/Analysis/SwingTips.swift
+      - path: GolfMonitor/Analysis/SwingPath.swift
+      - path: GolfMonitor/Analysis/IdealPose.swift
       - path: GolfMonitor/Ball/BallFlightMath.swift
     settings:
       base:

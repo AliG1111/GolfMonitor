@@ -89,8 +89,19 @@ final class SessionModel {
         seek(real: f[phaseIndex].time)
     }
 
+    /// Show the target posture and swing path in the second colour.
+    var showTarget = true
+
     /// The analysed frame nearest the current time.
-    var currentPose: PoseFrame? {
+    var currentPose: PoseFrame? { currentPoseIndex.flatMap { record.frames?[$0] } }
+
+    /// The corrected ("target") pose for the current frame.
+    var targetPose: PoseFrame? {
+        guard showTarget, let i = currentPoseIndex, let f = record.frames, let r = record.report else { return nil }
+        return IdealPose.target(for: i, frames: f, report: r)
+    }
+
+    var currentPoseIndex: Int? {
         guard let f = record.frames, !f.isEmpty else { return nil }
         let t = realTime
         var lo = 0, hi = f.count - 1
@@ -99,7 +110,7 @@ final class SessionModel {
             if f[mid].time < t { lo = mid + 1 } else { hi = mid }
         }
         if lo > 0, abs(f[lo - 1].time - t) < abs(f[lo].time - t) { lo -= 1 }
-        return abs(f[lo].time - t) < 0.1 ? f[lo] : nil
+        return abs(f[lo].time - t) < 0.1 ? lo : nil
     }
 
     // MARK: Swing analysis
