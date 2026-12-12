@@ -81,13 +81,19 @@ struct SessionView: View {
         }
     }
 
+    /// Green = you; cyan = target. Two buttons turn the corrected posture and the swing path lines on and off.
     private var overlayLegend: some View {
-        HStack(spacing: 12) {
-            Label("You", systemImage: "figure.stand").foregroundStyle(.green)
-            Label("Target", systemImage: "figure.stand").foregroundStyle(Theme.target)
-                .opacity(model.showTarget ? 1 : 0.4)
+        HStack(spacing: 8) {
+            Label("You", systemImage: "figure.stand").foregroundStyle(.green).font(.caption.weight(.semibold))
             Spacer()
-            Toggle("Show target", isOn: $model.showTarget).labelsHidden()
+            Toggle(isOn: $model.showTargetPose) {
+                Label("Corrected posture", systemImage: "figure.stand")
+            }
+            .toggleStyle(.button).tint(Theme.target)
+            Toggle(isOn: $model.showTargetPath) {
+                Label("Swing path", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+            .toggleStyle(.button).tint(Theme.target)
         }
         .font(.caption.weight(.semibold))
     }
@@ -132,7 +138,7 @@ struct SwingSection: View {
                     Text("Swing path (in-to-out or out-to-in) needs a down-the-line video: film from behind your hands, aimed at the target.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("Cyan shows a target: your body with the measured faults corrected (hips, head, spine) and the hand path to swing down on. Swing path comes from your hands, not the clubface.")
+                Text("Cyan shows a target: your body with the measured faults corrected (hips, head, spine) and the hand path to swing down on. Turn each on or off with Corrected posture and Swing path under the video. Swing Path comes from your hands, not the clubface.")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Positions come from Apple's body-pose detection on a single camera, so treat values as estimates. Turn angles use 3D pose and are rougher.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -202,7 +208,8 @@ struct MetricRow: View {
                 Text("Target \(metric.target)").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(String(format: "%.0f", metric.value) + (metric.unit.hasPrefix(":") ? "" : " ") + short(metric.unit))
+            Text(metric.id == "path" ? SwingPath.label(metric.value)
+                 : String(format: "%.0f", metric.value) + (metric.unit.hasPrefix(":") ? "" : " ") + short(metric.unit))
                 .font(.subheadline.monospacedDigit().weight(.semibold))
         }
     }

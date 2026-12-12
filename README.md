@@ -13,7 +13,7 @@ You need: a Windows PC, an iPhone on iOS 17 or later (an iPhone 12 Pro or newer 
 
 **Swing path** is judged from your hands: at hip height, where they pass on the way down compared with the way back. Coming down farther from your body (over the top) is out-to-in; coming down closer is in-to-out. A camera can't see the clubface or reliably track the club, so this is the hand path, which usually matches the club path. Pair it with the ball tracer: the start line mostly shows face angle, the curve shows face versus path.
 
-**Target overlay:** in the video review, your body is green and a cyan "target" shows the same body with the measured faults corrected (hips kept back or shifted to the target, head steady, spine angle held), plus a dashed cyan hand path to swing down on. Down the line, if you've tapped the ball, a cyan plane line runs from the ball through your hands at address. Turn it off with the switch under the video.
+**Target overlay:** in the video review, your body is green and a cyan "target" shows the same body with the measured faults corrected (hips kept back or shifted to the target, head steady, spine angle held), plus a dashed cyan hand path to swing down on. Down the line, if you've tapped the ball, a cyan plane line runs from the ball through your hands at address. Turn the corrected posture and the swing path lines on or off separately with the **Corrected posture** and **Swing path** buttons under the video; the app remembers your choice.
 
 Each measurement is rated green, orange or red. The worst faults come with a plain-English reason and a practice drill.
 

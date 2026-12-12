@@ -89,15 +89,21 @@ final class SessionModel {
         seek(real: f[phaseIndex].time)
     }
 
-    /// Show the target posture and swing path in the second colour.
-    var showTarget = true
+    /// Show the corrected (target) posture in the second colour. Remembered between sessions.
+    var showTargetPose = UserDefaults.standard.object(forKey: "showTargetPose") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showTargetPose, forKey: "showTargetPose") }
+    }
+    /// Show the target swing path and plane line in the second colour. Remembered between sessions.
+    var showTargetPath = UserDefaults.standard.object(forKey: "showTargetPath") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showTargetPath, forKey: "showTargetPath") }
+    }
 
     /// The analysed frame nearest the current time.
     var currentPose: PoseFrame? { currentPoseIndex.flatMap { record.frames?[$0] } }
 
     /// The corrected ("target") pose for the current frame.
     var targetPose: PoseFrame? {
-        guard showTarget, let i = currentPoseIndex, let f = record.frames, let r = record.report else { return nil }
+        guard showTargetPose, let i = currentPoseIndex, let f = record.frames, let r = record.report else { return nil }
         return IdealPose.target(for: i, frames: f, report: r)
     }
 

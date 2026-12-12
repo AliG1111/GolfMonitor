@@ -208,7 +208,7 @@ enum SwingAnalyzer {
             case 12...: r = .fix; fault = .overTheTop
             default: r = .watch; fault = .tooInToOut
             }
-            out.append(Metric(id: "path", name: "Swing path (hands): " + SwingPath.label(offset), value: offset,
+            out.append(Metric(id: "path", name: "Swing Path", value: offset,
                               unit: "% torso length", target: "neutral to slightly in-to-out (−15 to +6%)",
                               rating: r, fault: fault))
         }

@@ -74,7 +74,7 @@ struct VideoStage: View {
         }
 
         // Target swing path (second colour), from the top back down to address.
-        if model.showTarget, let f = record.frames, let r = record.report {
+        if model.showTargetPath, let f = record.frames, let r = record.report {
             let pts = SwingPath.targetHandPath(f, r.phases, r.handedness, view: r.view)
             if let first = pts.first {
                 var path = Path()
